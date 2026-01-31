@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  versions    Version[]
+
+  @@map("projects")
+}
+
+model Version {
+  id                String           @id @default(cuid())
+  projectId         String
+  versionNumber     String
+  requirementInput  RequirementInput?
+  testPlan          TestPlan?
+  scenarios         Scenario[]
+  testCases         TestCase[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  project           Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, versionNumber])
+  @@map("versions")
+}
+
+model RequirementInput {
+  id        String   @id @default(cuid())
+  versionId String   @unique
+  content   String
+  webUrl    String?
+  figmaUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  version   Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@map("requirement_inputs")
+}
+
+model TestPlan {
+  id        String   @id @default(cuid())
+  versionId String   @unique
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  version   Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@map("test_plans")
+}
+
+model Scenario {
+  id          String   @id @default(cuid())
+  versionId   String
+  title       String
+  description String
+  priority    String?  // e.g., "High", "Medium", "Low"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  version     Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@map("scenarios")
+}
+
+model TestCase {
+  id          String   @id @default(cuid())
+  versionId   String
+  scenarioId  String?
+  title       String
+  description String
+  steps       String   // JSON string of test steps
+  expected    String
+  priority    String?  // e.g., "High", "Medium", "Low"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  version     Version  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@map("test_cases")
+}
